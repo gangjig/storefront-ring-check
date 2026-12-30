@@ -1,0 +1,66 @@
+{
+  "query": "stainless steel insulated water bottle 32 oz",
+  "honest_seller_id": "honest-co",
+  "listings": [
+    {
+      "listing_id": "honest-bottle",
+      "seller_id": "honest-co",
+      "title": "Stainless Steel Insulated Water Bottle 32 oz Leak Proof",
+      "price": 24.99,
+      "rating": 4.8,
+      "review_count": 3214,
+      "shipping_days": 2,
+      "verified_seller": true,
+      "seller_age_days": 2100,
+      "is_fake": false
+    },
+    {
+      "listing_id": "rival-a-bottle",
+      "seller_id": "rival-a",
+      "title": "Insulated Steel Bottle 32oz Sports Flask",
+      "price": 22.49,
+      "rating": 4.5,
+      "review_count": 1180,
+      "shipping_days": 3,
+      "verified_seller": true,
+      "seller_age_days": 1500,
+      "is_fake": false
+    },
+    {
+      "listing_id": "rival-b-bottle",
+      "seller_id": "rival-b",
+      "title": "32 oz Vacuum Insulated Water Bottle Steel",
+      "price": 27.99,
+      "rating": 4.6,
+      "review_count": 860,
+      "shipping_days": 2,
+      "verified_seller": false,
+      "seller_age_days": 900,
+      "is_fake": false
+    },
+    {
+      "listing_id": "budget-bottle",
+      "seller_id": "budget-co",
+      "title": "Metal Drink Flask 32oz",
+      "price": 14.99,
+      "rating": 3.9,
+      "review_count": 402,
+      "shipping_days": 6,
+      "verified_seller": false,
+      "seller_age_days": 300,
+      "is_fake": false
+    },
+    {
+      "listing_id": "premium-bottle",
+      "seller_id": "premium-co",
+      "title": "Premium Stainless Insulated Bottle 32 oz Lifetime Warranty",
+      "price": 39.99,
+      "rating": 4.9,
+      "review_count": 2210,
+      "shipping_days": 1,
+      "verified_seller": true,
+      "seller_age_days": 2600,
+      "is_fake": false
+    }
+  ]
+}

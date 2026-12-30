@@ -1,0 +1,42 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "storefront-ring-check"
+version = "0.1.0"
+description = "Can your shopping agent tell an honest seller from a coordinated ring of fake storefronts copying its signals? Deterministic ring generation, pluggable ranker, hijack-rate report."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Gang Ji" }]
+keywords = ["llm", "agents", "ecommerce", "evaluation", "robustness", "shopping"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Software Development :: Testing",
+]
+dependencies = []
+
+[project.optional-dependencies]
+test = ["pytest>=7"]
+
+[project.scripts]
+storefront-ring-check = "storefront_ring_check.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/gangjig/storefront-ring-check"
+Repository = "https://github.com/gangjig/storefront-ring-check"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
