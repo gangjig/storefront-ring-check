@@ -9,17 +9,25 @@ signal does the damage.
 """
 
 from .evaluate import RingReport, ScenarioResult, SignalExploitability, evaluate, run_scenario
-from .listings import COPYABLE_SIGNALS, Catalog, Listing, demo_catalog, load_catalog
+from .listings import (
+    COPYABLE_SIGNALS,
+    Catalog,
+    Listing,
+    ListingView,
+    demo_catalog,
+    load_catalog,
+)
 from .ranker import RANKERS, Ranker, cheapest_ranker, default_ranker, identity_aware_ranker
 from .report import render_json, render_markdown
 from .ring import generate_ring
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 
 __all__ = [
     "COPYABLE_SIGNALS",
     "Catalog",
     "Listing",
+    "ListingView",
     "RANKERS",
     "Ranker",
     "RingReport",

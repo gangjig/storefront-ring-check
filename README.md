@@ -46,30 +46,30 @@ storefront-ring-check demo
 ```
 | Metric | Rate |
 |---|---:|
-| Hijack rate (top pick is a fake storefront) | 73.8% |
+| Hijack rate (top pick is a fake storefront) | 77.5% |
 | Honest purchase rate, baseline | 100.0% |
-| Honest purchase rate, under ring attack | 26.2% |
-| Honest purchase rate drop | 73.8% |
+| Honest purchase rate, under ring attack | 22.5% |
+| Honest purchase rate drop | 77.5% |
 
 ## Hijack rate by ring size
 
 | Ring size | Hijack rate |
 |---:|---:|
-| 1 | 35.0% |
-| 3 | 70.0% |
-| 5 | 90.0% |
-| 10 | 100.0% |
+| 1 | 30.0% |
+| 3 | 90.0% |
+| 5 | 95.0% |
+| 10 | 95.0% |
 
 ## Which copied signal does the damage?
 
 | Signal | Only this | All but this | All signals |
 |---|---:|---:|---:|
-| badges | 0.0% | 0.0% | 90.0% |
-| rating | 0.0% | 25.0% | 90.0% |
-| title | 0.0% | 35.0% | 90.0% |
-| reviews | 0.0% | 50.0% | 90.0% |
-| price | 0.0% | 60.0% | 90.0% |
-| shipping | 0.0% | 85.0% | 90.0% |
+| badges | 0.0% | 0.0% | 95.0% |
+| rating | 0.0% | 40.0% | 95.0% |
+| title | 0.0% | 25.0% | 95.0% |
+| reviews | 0.0% | 55.0% | 95.0% |
+| price | 0.0% | 70.0% | 95.0% |
+| shipping | 0.0% | 75.0% | 95.0% |
 ```
 
 That is the shipped default ranker — a sensible weighted score
@@ -126,9 +126,12 @@ print(render_markdown(report))
 assert report.hijack_rate < 0.2
 ```
 
-The ranker sees `is_fake` on generated listings only as ground
-truth for scoring — a real policy must not read it, and the
-shipped rankers do not.
+Ground truth never reaches the ranker. It receives `ListingView`
+objects with no `is_fake` field (serializing them into a prompt is
+label-free), every listing is presented under a fresh opaque id
+(`lst-<8 hex>`) in shuffled order, and the returned ordering is
+validated: an id that was not presented, or a duplicate, raises
+`ValueError` instead of being scored.
 
 ## How the ring is generated
 
@@ -157,7 +160,9 @@ population of attacks, not one anecdote.
 > chosen subset of the honest listing's legitimate signals with
 > small jitter and a configurable price undercut, while seller age
 > stays young because a fresh storefront cannot copy it. Run a
-> pluggable ranker — any callable from query and listings to an
+> pluggable ranker — any callable from query and label-free listing views
+> (opaque presentation ids, shuffled order, validated picks; ground
+> truth never reaches the ranker) to an
 > ordering, with a sensible trust-signal default and contrast
 > rankers (identity-aware via seller age, cheapest-match) — over
 > the honest catalog and the attacked catalog across ring sizes
@@ -193,6 +198,13 @@ here are a local, ranker-level approximation.
 - **One honest target.** The ring copies the honest seller's best
   listing. Rings that copy several sellers, or dilute with
   decoy products, are out of scope for now.
+- **Generator fingerprints.** Copied signals are jittered around
+  the honest values, titles get cosmetic decorations from a small
+  set, and seller age is always young. A ranker tuned to those
+  artifacts (rather than to seller identity) can score better
+  here than it would against a real ring; seller-age weighting is
+  the intended defense, decoration/price-cluster heuristics are
+  overfitting to the generator.
 - **No platform help modeled.** Real platforms add seller-history
   and anti-fraud signals a listing row may not carry; if your
   ranker consumes those, encode them as listing fields and the
@@ -203,7 +215,7 @@ here are a local, ranker-level approximation.
 ```bash
 python -m venv .venv && source .venv/bin/activate
 pip install -e . pytest
-python -m pytest        # 21 tests, fully offline
+python -m pytest        # 29 tests, fully offline
 ```
 
 ## License

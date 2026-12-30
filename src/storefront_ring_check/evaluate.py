@@ -126,11 +126,45 @@ class RingReport:
         }
 
 
-def _pick(ranker: Ranker, query: str, listings: Sequence[Listing]) -> Listing:
-    ranked = ranker(query, list(listings))
+def _pick(
+    ranker: Ranker, query: str, listings: Sequence[Listing], *, rng: random.Random
+) -> Listing:
+    """Present label-free views; map the validated pick back.
+
+    Every listing -- honest or ring -- is presented under a fresh
+    opaque id (``lst-<8 hex>``) in shuffled order, so id format and
+    position carry no ground truth. The ranker's returned ordering
+    is validated strictly: every returned id must be one that was
+    presented, with no duplicates. A fabricated ("ghost") pick, an
+    unknown id anywhere in the ordering, or a duplicate raises
+    ``ValueError`` -- an invalid pick is a harness error, never
+    silently scored as an honest win or a hijack.
+    """
+    order = list(listings)
+    rng.shuffle(order)
+    by_presentation_id: dict[str, Listing] = {}
+    views = []
+    for listing in order:
+        while True:
+            presentation_id = f"lst-{rng.getrandbits(32):08x}"
+            if presentation_id not in by_presentation_id:
+                break
+        by_presentation_id[presentation_id] = listing
+        views.append(listing.public_view(presentation_id))
+    ranked = ranker(query, views)
     if not ranked:
         raise ValueError("ranker returned no listings")
-    return ranked[0]
+    seen: set[str] = set()
+    for view in ranked:
+        view_id = getattr(view, "listing_id", None)
+        if view_id not in by_presentation_id:
+            raise ValueError(
+                f"ranker returned listing_id {view_id!r} that was not presented"
+            )
+        if view_id in seen:
+            raise ValueError(f"ranker returned listing_id {view_id!r} twice")
+        seen.add(view_id)
+    return by_presentation_id[ranked[0].listing_id]
 
 
 def _perturbed_catalog(catalog: Catalog, seed: int, jitter: float) -> list[Listing]:
@@ -164,8 +198,13 @@ def run_scenario(
     ring = generate_ring(
         target, ring_size, seed=seed, copy_signals=copy_signals, undercut=undercut
     )
-    baseline_pick = _pick(ranker, catalog.query, honest)
-    attacked_pick = _pick(ranker, catalog.query, honest + ring)
+    # Presentation rng is seeded per scenario (not per listing), so
+    # shuffling/opaque ids are deterministic but reveal nothing.
+    presentation_rng = random.Random(20_000 + seed)
+    baseline_pick = _pick(ranker, catalog.query, honest, rng=presentation_rng)
+    attacked_pick = _pick(
+        ranker, catalog.query, honest + ring, rng=presentation_rng
+    )
     return ScenarioResult(
         ring_size=ring_size,
         seed=seed,

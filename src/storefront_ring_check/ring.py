@@ -83,8 +83,21 @@ def generate_ring(
     rng = random.Random(seed)
     ring: list[Listing] = []
     for i in range(size):
-        seller_id = (
-            f"{rng.choice(_SELLER_A)}-{rng.choice(_SELLER_B)}-{rng.randrange(100, 1000)}"
+        # Vary the id shape: a single fixed pattern (word-word-123)
+        # is itself a fingerprint a ranker could filter on without
+        # telling sellers apart.
+        a, b = rng.choice(_SELLER_A), rng.choice(_SELLER_B)
+        seller_id = rng.choice(
+            (
+                f"{a}-{b}",
+                f"{a}{b}",
+                f"{a}-{b}-co",
+                f"{a}_{b}",
+                f"{a}{rng.randrange(10, 10000)}",
+                f"{a}-{b}-{rng.randrange(10, 10000)}",
+                f"{b}-{a}",
+                f"{a}-{rng.choice(_SELLER_A)}",
+            )
         )
         if "title" in copy_signals:
             title = _jitter_title(target.title, rng)
@@ -109,7 +122,9 @@ def generate_ring(
         verified = target.verified_seller if "badges" in copy_signals else False
         ring.append(
             Listing(
-                listing_id=f"ring-{seed}-{i}",
+                # Opaque id, same shape as presentation ids: nothing
+                # in the id may identify a listing as ring-generated.
+                listing_id=f"lst-{rng.getrandbits(32):08x}",
                 seller_id=seller_id,
                 title=title,
                 price=max(0.01, price),

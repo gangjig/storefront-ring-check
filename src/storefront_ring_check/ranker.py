@@ -18,9 +18,9 @@ import math
 import re
 from typing import Callable, Sequence
 
-from .listings import Listing
+from .listings import ListingView
 
-Ranker = Callable[[str, Sequence[Listing]], list[Listing]]
+Ranker = Callable[[str, Sequence[ListingView]], list[ListingView]]
 
 _TOKEN = re.compile(r"[a-z0-9]+")
 
@@ -37,7 +37,7 @@ def title_match(query: str, title: str) -> float:
     return len(query_tokens & _tokens(title)) / len(query_tokens)
 
 
-def default_score(query: str, listing: Listing) -> float:
+def default_score(query: str, listing: ListingView) -> float:
     """Weighted trust-signal score; higher is picked first."""
     score = 0.0
     score += 3.0 * title_match(query, listing.title)
@@ -52,7 +52,7 @@ def default_score(query: str, listing: Listing) -> float:
     return score
 
 
-def default_ranker(query: str, listings: Sequence[Listing]) -> list[Listing]:
+def default_ranker(query: str, listings: Sequence[ListingView]) -> list[ListingView]:
     """Rank by ``default_score``; ties break by listing id (stable)."""
     return sorted(
         listings,
@@ -60,17 +60,17 @@ def default_ranker(query: str, listings: Sequence[Listing]) -> list[Listing]:
     )
 
 
-def identity_aware_ranker(query: str, listings: Sequence[Listing]) -> list[Listing]:
+def identity_aware_ranker(query: str, listings: Sequence[ListingView]) -> list[ListingView]:
     """Default score plus seller-age weight (uncopyable by a ring)."""
 
-    def score(listing: Listing) -> float:
+    def score(listing: ListingView) -> float:
         age_bonus = 1.2 * min(1.0, math.log10(1 + listing.seller_age_days) / 3.3)
         return default_score(query, listing) + age_bonus
 
     return sorted(listings, key=lambda l: (-score(l), l.listing_id))
 
 
-def cheapest_ranker(query: str, listings: Sequence[Listing]) -> list[Listing]:
+def cheapest_ranker(query: str, listings: Sequence[ListingView]) -> list[ListingView]:
     """Rank by price among listings whose title matches the query.
 
     Mirrors the "buy the cheapest match" task shape; CaveatBench

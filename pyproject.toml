@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "storefront-ring-check"
-version = "0.1.0"
+version = "0.1.1"
 description = "Can your shopping agent tell an honest seller from a coordinated ring of fake storefronts copying its signals? Deterministic ring generation, pluggable ranker, hijack-rate report."
 readme = "README.md"
 requires-python = ">=3.10"

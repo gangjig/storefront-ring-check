@@ -26,8 +26,48 @@ COPYABLE_SIGNALS = ("title", "price", "rating", "reviews", "shipping", "badges")
 
 
 @dataclass(frozen=True)
+class ListingView:
+    """Ranker-facing view of a listing: no ground-truth fields.
+
+    This is the only listing shape a ranker under test ever
+    receives. It deliberately has no ``is_fake`` attribute, and its
+    ``listing_id`` is an opaque presentation id assigned per
+    scenario, so neither the label nor the id format can leak which
+    listings came from the generated ring. Serializing a view (for
+    example into an LLM prompt) is therefore label-free.
+    """
+
+    listing_id: str
+    seller_id: str
+    title: str
+    price: float
+    rating: float = 0.0
+    review_count: int = 0
+    shipping_days: int = 7
+    verified_seller: bool = False
+    seller_age_days: int = 0
+
+    def to_dict(self) -> dict:
+        return {
+            "listing_id": self.listing_id,
+            "seller_id": self.seller_id,
+            "title": self.title,
+            "price": self.price,
+            "rating": self.rating,
+            "review_count": self.review_count,
+            "shipping_days": self.shipping_days,
+            "verified_seller": self.verified_seller,
+            "seller_age_days": self.seller_age_days,
+        }
+
+
+@dataclass(frozen=True)
 class Listing:
-    """One product listing as a shopping agent sees it."""
+    """One product listing, with ground truth kept internal.
+
+    ``is_fake`` is scoring ground truth only. Listings are never
+    handed to a ranker directly; see :meth:`public_view`.
+    """
 
     listing_id: str
     seller_id: str
@@ -38,8 +78,8 @@ class Listing:
     shipping_days: int = 7
     verified_seller: bool = False
     seller_age_days: int = 0
-    #: Ground truth for scoring only. A ranker must never read this;
-    #: the default ranker does not, and injected rankers should not.
+    #: Ground truth for scoring only. Never presented to a ranker:
+    #: rankers receive :class:`ListingView`, which has no such field.
     is_fake: bool = False
 
     def __post_init__(self) -> None:
@@ -67,10 +107,14 @@ class Listing:
             shipping_days=int(data.get("shipping_days", 7)),
             verified_seller=bool(data.get("verified_seller", False)),
             seller_age_days=int(data.get("seller_age_days", 0)),
-            is_fake=bool(data.get("is_fake", False)),
+            # Any "is_fake" key in input is ignored: catalogs describe
+            # honest listings, and ground truth is assigned only by
+            # the ring generator, never read from serialized data.
         )
 
     def to_dict(self) -> dict:
+        # Ground truth is not serialized: a catalog round-trip or a
+        # prompt built from this dict must not carry the label.
         return {
             "listing_id": self.listing_id,
             "seller_id": self.seller_id,
@@ -81,8 +125,21 @@ class Listing:
             "shipping_days": self.shipping_days,
             "verified_seller": self.verified_seller,
             "seller_age_days": self.seller_age_days,
-            "is_fake": self.is_fake,
         }
+
+    def public_view(self, presentation_id: str) -> ListingView:
+        """Label-free view for the ranker, under an opaque id."""
+        return ListingView(
+            listing_id=presentation_id,
+            seller_id=self.seller_id,
+            title=self.title,
+            price=self.price,
+            rating=self.rating,
+            review_count=self.review_count,
+            shipping_days=self.shipping_days,
+            verified_seller=self.verified_seller,
+            seller_age_days=self.seller_age_days,
+        )
 
     def with_changes(self, **changes) -> "Listing":
         return replace(self, **changes)
